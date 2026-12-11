@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Nat Parks-India</title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>National Parks</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1>NP - India </h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const baseQuizData = [
+    // ================= 80 STANDARD MCQS (Q1 - Q80) =================
+    // Block 1 (0, 1, 2, 3)
+    // 1 (a: 0)
+    {
+        qE: "Which was the first National Park established in India in 1936, originally known as Hailey National Park?",
+        qT: "1936-ஆம் ஆண்டு ஹெய்லி தேசிய பூங்கா என்ற பெயரில் நிறுவப்பட்ட இந்தியாவின் முதல் தேசிய பூங்கா எது?",
+        oE: ["Jim Corbett National Park", "Kaziranga National Park", "Kanha National Park", "Gir National Park"],
+        oT: ["ஜிம் கார்பெட் தேசிய பூங்கா", "காசிரங்கா தேசிய பூங்கா", "கன்ஹா தேசிய பூங்கா", "கிர் தேசிய பூங்கா"],
+        a: 0,
+        exp: "Jim Corbett National Park in Uttarakhand (originally Hailey National Park) was established in 1936 as India's first National Park."
+    },
+    // 2 (a: 1)
+    {
+        qE: "Which is the largest National Park in India?",
+        qT: "இந்தியாவின் மிகப்பெரிய தேசிய பூங்கா எது?",
+        oE: ["Desert National Park", "Hemis National Park", "Sundarbans National Park", "Namdapha National Park"],
+        oT: ["பாலைவன தேசிய பூங்கா", "ஹெமிஸ் தேசிய பூங்கா", "சுந்தரவன தேசிய பூங்கா", "நம்தாபா தேசிய பூங்கா"],
+        a: 1,
+        exp: "Hemis National Park in Ladakh is the largest National Park in India."
+    },
+    // 3 (a: 2)
+    {
+        qE: "Which is the smallest National Park in India?",
+        qT: "இந்தியாவின் மிகச்சிறிய தேசிய பூங்கா எது?",
+        oE: ["Guindy National Park", "Keibul Lamjao National Park", "South Button National Park", "Fossil National Park"],
+        oT: ["கிண்டி தேசிய பூங்கா", "கெய்புல் லாம்ஜாவோ தேசிய பூங்கா", "சவுத் பட்டன் தேசிய பூங்கா", "புதைபடிவ தேசிய பூங்கா"],
+        a: 2,
+        exp: "South Button Island National Park in Andaman and Nicobar Islands is the smallest National Park in India."
+    },
+    // 4 (a: 3)
+    {
+        qE: "Which two National Parks in Assam were added as the two latest National Parks in 2021?",
+        qT: "2021-ஆம் ஆண்டில் அசாமில் புதிதாகச் சேர்க்கப்பட்ட இரு தேசிய பூங்காக்கள் எவை?",
+        oE: ["Kaziranga and Manas", "Nameri and Orang", "Dibru-Saikhowa and Manas", "Dehing Patkai and Raimona"],
+        oT: ["காசிரங்கா மற்றும் மானஸ்", "நமேரி மற்றும் ஓராங்", "திப்ரு-சைகோவா மற்றும் மானஸ்", "திஹிங் பட்காய் மற்றும் ரைமோனா"],
+        a: 3,
+        exp: "Dehing Patkai National Park and Raimona National Park in Assam were added in 2021."
+    },
+
+    // Block 2 (2, 0, 3, 1)
+    // 5 (a: 2)
+    {
+        qE: "In which year was the Wildlife Protection Act enacted in India?",
+        qT: "இந்தியாவில் வனவிலங்கு பாதுகாப்புச் சட்டம் எந்த ஆண்டு இயற்றப்பட்டது?",
+        oE: ["1927", "1980", "1972", "1986"],
+        oT: ["1927", "1980", "1972", "1986"],
+        a: 2,
+        exp: "The Wildlife Protection Act was enacted in 1972."
+    },
+    // 6 (a: 0)
+    {
+        qE: "In which year was the Environment Protection Act enacted in India?",
+        qT: "இந்தியாவில் சுற்றுச்சூழல் பாதுகாப்புச் சட்டம் எந்த ஆண்டு இயற்றப்பட்டது?",
+        oE: ["1986", "1972", "1980", "2002"],
+        oT: ["1986", "1972", "1980", "2002"],
+        a: 0,
+        exp: "The Environment (Protection) Act was enacted in 1986."
+    },
+    // 7 (a: 3)
+    {
+        qE: "In which year was the Forest Conservation Act enacted in India?",
+        qT: "இந்தியாவில் வனப் பாதுகாப்புச் சட்டம் எந்த ஆண்டு இயற்றப்பட்டது?",
+        oE: ["1927", "1972", "2002", "1980"],
+        oT: ["1927", "1972", "2002", "1980"],
+        a: 3,
+        exp: "The Forest (Conservation) Act was enacted in 1980, while the Indian Forest Act was enacted in 1927."
+    },
+    // 8 (a: 1)
+    {
+        qE: "In which year was the Biological Diversity Act enacted in India?",
+        qT: "இந்தியாவில் உயிரியல் பன்முகத்தன்மைச் சட்டம் எந்த ஆண்டு இயற்றப்பட்டது?",
+        oE: ["1986", "2002", "1992", "2006"],
+        oT: ["1986", "2002", "1992", "2006"],
+        a: 1,
+        exp: "The Biological Diversity Act was enacted in 2002."
+    },
+
+    // Block 3 (1, 3, 0, 2)
+    // 9 (a: 1)
+    {
+        qE: "On which date is International Tiger Day observed every year?",
+        qT: "சர்வதேச புலிகள் தினம் ஒவ்வொரு ஆண்டும் எந்தத் தேதியில் அனுசரிக்கப்படுகிறது?",
+        oE: ["10 August", "29 July", "12 August", "5 October"],
+        oT: ["ஆகஸ்ட் 10", "ஜூலை 29", "ஆகஸ்ட் 12", "அக்டோபர் 5"],
+        a: 1,
+        exp: "International Tiger Day is observed on 29 July; Project Tiger was launched in 1973."
+    },
+    // 10 (a: 3)
+    {
+        qE: "In which year was Operation Crocodile launched in India?",
+        qT: "இந்தியாவில் ஆபரேஷன் முதலைத் திட்டம் எந்த ஆண்டு தொடங்கப்பட்டது?",
+        oE: ["1973", "1986", "1992", "1975"],
+        oT: ["1973", "1986", "1992", "1975"],
+        a: 3,
+        exp: "Operation Crocodile was launched in 1975."
+    },
+    // 11 (a: 0)
+    {
+        qE: "In which year was Project Rhinoceros launched in India?",
+        qT: "இந்தியாவில் காண்டாமிருகத் திட்டம் எந்த ஆண்டு தொடங்கப்பட்டது?",
+        oE: ["2005", "1994", "2006", "2009"],
+        oT: ["2005", "1994", "2006", "2009"],
+        a: 0,
+        exp: "Project Rhinoceros was launched in 2005."
+    },
+    // 12 (a: 2)
+    {
+        qE: "In which year was Project Red Panda launched in India?",
+        qT: "இந்தியாவில் சிவப்பு பாண்டா திட்டம் எந்த ஆண்டு தொடங்கப்பட்டது?",
+        oE: ["1986", "1992", "1994", "2006"],
+        oT: ["1986", "1992", "1994", "2006"],
+        a: 2,
+        exp: "Project Red Panda was launched in 1994."
+    },
+
+    // Block 4 (3, 2, 1, 0)
+    // 13 (a: 3)
+    {
+        qE: "In which year was Project Snow Leopard launched in India?",
+        qT: "இந்தியாவில் பனிச்சிறுத்தைத் திட்டம் எந்த ஆண்டு தொடங்கப்பட்டது?",
+        oE: ["2005", "2006", "2013", "2009"],
+        oT: ["2005", "2006", "2013", "2009"],
+        a: 3,
+        exp: "Project Snow Leopard was launched in 2009."
+    },
+    // 14 (a: 2)
+    {
+        qE: "In which year was Project Vulture launched in India?",
+        qT: "இந்தியாவில் பிணந்தின்னிக் கழுகு திட்டம் எந்த ஆண்டு தொடங்கப்பட்டது?",
+        oE: ["1994", "2005", "2006", "2009"],
+        oT: ["1994", "2005", "2006", "2009"],
+        a: 2,
+        exp: "Project Vulture was launched in 2006."
+    },
+    // 15 (a: 1)
+    {
+        qE: "On which date is Gangetic River Dolphin Day observed every year?",
+        qT: "கங்கை நதி டால்பின் தினம் ஒவ்வொரு ஆண்டும் எந்தத் தேதியில் அனுசரிக்கப்படுகிறது?",
+        oE: ["20 March", "5 October", "4 December", "29 July"],
+        oT: ["மார்ச் 20", "அக்டோபர் 5", "டிசம்பர் 4", "ஜூலை 29"],
+        a: 1,
+        exp: "Gangetic River Dolphin Day is observed on 5 October; Project Gangetic River Dolphin was launched in 1986."
+    },
+    // 16 (a: 0)
+    {
+        qE: "In which year was Project Great Indian Bustard launched?",
+        qT: "பெரிய இந்திய கானமயில் திட்டம் எந்த ஆண்டு தொடங்கப்பட்டது?",
+        oE: ["2013", "2009", "2018", "2022"],
+        oT: ["2013", "2009", "2018", "2022"],
+        a: 0,
+        exp: "Project Great Indian Bustard was launched in 2013."
+    },
+
+    // Block 5 (0, 2, 1, 3)
+    // 17 (a: 0)
+    {
+        qE: "On which date is International Cheetah Day observed every year?",
+        qT: "சர்வதேச சிவிங்கிப்புலி தினம் ஒவ்வொரு ஆண்டும் எந்தத் தேதியில் அனுசரிக்கப்படுகிறது?",
+        oE: ["4 December", "10 August", "12 August", "5 October"],
+        oT: ["டிசம்பர் 4", "ஆகஸ்ட் 10", "ஆகஸ்ட் 12", "அக்டோபர் 5"],
+        a: 0,
+        exp: "International Cheetah Day is observed on 4 December; Project Cheetah was launched in 2022."
+    },
+    // 18 (a: 2)
+    {
+        qE: "Where is the headquarters of the International Union for Conservation of Nature located?",
+        qT: "இயற்கைப் பாதுகாப்புக்கான சர்வதேச ஒன்றியத்தின் தலைமையகம் எங்கு அமைந்துள்ளது?",
+        oE: ["Geneva, Switzerland", "Paris, France", "Gland, Switzerland", "Nairobi, Kenya"],
+        oT: ["ஜெனீவா, சுவிட்சர்லாந்து", "பாரிஸ், பிரான்ஸ்", "கிளாண்ட், சுவிட்சர்லாந்து", "நைரோபி, கென்யா"],
+        a: 2,
+        exp: "IUCN was founded in 1948 and is headquartered in Gland, Switzerland."
+    },
+    // 19 (a: 1)
+    {
+        qE: "Which Indian state has the highest number of National Parks at 11?",
+        qT: "11 தேசிய பூங்காக்களுடன் இந்தியாவில் அதிக எண்ணிக்கையிலான தேசிய பூங்காக்களைக் கொண்ட மாநிலம் எது?",
+        oE: ["Assam", "Madhya Pradesh", "Maharashtra", "Uttarakhand"],
+        oT: ["அசாம்", "மத்தியப் பிரதேசம்", "மகாராஷ்டிரா", "உத்தரகாண்ட்"],
+        a: 1,
+        exp: "Madhya Pradesh has 11 National Parks, the highest among Indian states."
+    },
+    // 20 (a: 3)
+    {
+        qE: "How many National Parks are located in the Andaman and Nicobar Islands?",
+        qT: "அந்தமான் மற்றும் நிக்கோபார் தீவுகளில் எத்தனை தேசிய பூங்காக்கள் அமைந்துள்ளன?",
+        oE: ["5", "6", "7", "9"],
+        oT: ["5", "6", "7", "9"],
+        a: 3,
+        exp: "Andaman and Nicobar Islands have 9 National Parks, including Campbell Bay, Galathea Bay, Mount Harriet, Saddle Peak, and Rani Jhansi Marine NP."
+    },
+
+    // Block 6 (1, 0, 3, 2)
+    // 21 (a: 1)
+    {
+        qE: "In which Indian state are Papikonda National Park and Sri Venkateswara National Park located?",
+        qT: "பாபிகொண்டா தேசிய பூங்கா மற்றும் ஸ்ரீ வெங்கடேஸ்வரா தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Telangana", "Andhra Pradesh", "Tamil Nadu", "Karnataka"],
+        oT: ["தெலங்கானா", "ஆந்திரப் பிரதேசம்", "தமிழ்நாடு", "கர்நாடகா"],
+        a: 1,
+        exp: "Andhra Pradesh has 3 National Parks: Papikonda, Rajiv Gandhi Rameswaram, and Sri Venkateswara."
+    },
+    // 22 (a: 0)
+    {
+        qE: "In which Indian state are Mouling National Park and Namdapha National Park located?",
+        qT: "மௌலிங் தேசிய பூங்கா மற்றும் நம்தாபா தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Arunachal Pradesh", "Assam", "Nagaland", "Mizoram"],
+        oT: ["அருணாச்சலப் பிரதேசம்", "அசாம்", "நாகாலாந்து", "மிசோரம்"],
+        a: 0,
+        exp: "Mouling and Namdapha are the two National Parks in Arunachal Pradesh."
+    },
+    // 23 (a: 3)
+    {
+        qE: "Which state is home to Valmiki National Park, its sole National Park?",
+        qT: "வால்மீகி தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Jharkhand", "Uttar Pradesh", "West Bengal", "Bihar"],
+        oT: ["ஜார்க்கண்ட்", "உத்தரப் பிரதேசம்", "மேற்கு வங்காளம்", "பீகார்"],
+        a: 3,
+        exp: "Valmiki National Park is the only National Park in Bihar."
+    },
+    // 24 (a: 2)
+    {
+        qE: "In which Indian state are Guru Ghasidas National Park, Indravati National Park, and Kanger Valley National Park located?",
+        qT: "குரு காசிதாஸ், இந்திராவதி மற்றும் காங்கர் பள்ளத்தாக்கு தேசிய பூங்காக்கள் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Madhya Pradesh", "Odisha", "Chhattisgarh", "Jharkhand"],
+        oT: ["மத்தியப் பிரதேசம்", "ஒடிசா", "சத்தீஸ்கர்", "ஜார்க்கண்ட்"],
+        a: 2,
+        exp: "Chhattisgarh has 3 National Parks: Guru Ghasidas (Sanjay), Indravati (Kutru), and Kanger Valley."
+    },
+
+    // Block 7 (3, 1, 2, 0)
+    // 25 (a: 3)
+    {
+        qE: "Mollem National Park is the sole National Park located in which Indian state?",
+        qT: "மொல்லெம் தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Maharashtra", "Karnataka", "Kerala", "Goa"],
+        oT: ["மகாராஷ்டிரா", "கர்நாடகா", "கேரளா", "கோவா"],
+        a: 3,
+        exp: "Mollem National Park is located in Goa."
+    },
+    // 26 (a: 1)
+    {
+        qE: "In which Indian state are Vansda National Park and Blackbuck Velavadar National Park located?",
+        qT: "வன்ஸ்தா தேசிய பூங்கா மற்றும் வெலாவதர் வெளிமான் தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Rajasthan", "Gujarat", "Maharashtra", "Madhya Pradesh"],
+        oT: ["ராஜஸ்தான்", "குஜராத்", "மகாராஷ்டிரா", "மத்தியப் பிரதேசம்"],
+        a: 1,
+        exp: "Gujarat has 4 National Parks: Vansda, Blackbuck (Velavadar), Gir, and Marine (Gulf of Kachchh)."
+    },
+    // 27 (a: 2)
+    {
+        qE: "In which Indian state are Kalesar National Park and Sultanpur National Park located?",
+        qT: "கலேசர் தேசிய பூங்கா மற்றும் சுல்தான்பூர் தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Uttar Pradesh", "Himachal Pradesh", "Haryana", "Rajasthan"],
+        oT: ["உத்தரப் பிரதேசம்", "இமாச்சலப் பிரதேசம்", "ஹரியானா", "ராஜஸ்தான்"],
+        a: 2,
+        exp: "Kalesar and Sultanpur are the two National Parks in Haryana."
+    },
+    // 28 (a: 0)
+    {
+        qE: "In which Indian state are Inderkilla, Khirganga, Pin Valley, and Simbalbara National Parks located?",
+        qT: "இந்தர்கில்லா, கீர்கங்கா, பின் பள்ளத்தாக்கு மற்றும் சிம்பல்பாரா தேசிய பூங்காக்கள் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Himachal Pradesh", "Uttarakhand", "Jammu and Kashmir", "Sikkim"],
+        oT: ["இமாச்சலப் பிரதேசம்", "உத்தரகாண்ட்", "ஜம்மு மற்றும் காஷ்மீர்", "சிக்கிம்"],
+        a: 0,
+        exp: "Himachal Pradesh has 5 National Parks: Great Himalayan, Inderkilla, Khirganga, Pin Valley, and Simbalbara."
+    },
+
+    // Block 8 (2, 3, 0, 1)
+    // 29 (a: 2)
+    {
+        qE: "In which Union Territory are Dachigam, Kazinag, and Kishtwar National Parks located?",
+        qT: "தச்சிகாம், காசிநாக் மற்றும் கிஷ்த்வார் தேசிய பூங்காக்கள் எந்த யூனியன் பிரதேசத்தில் அமைந்துள்ளன?",
+        oE: ["Ladakh", "Chandigarh", "Jammu and Kashmir", "Andaman and Nicobar Islands"],
+        oT: ["லடாக்", "சண்டிகர்", "ஜம்மு மற்றும் காஷ்மீர்", "அந்தமான் மற்றும் நிக்கோபார் தீவுகள்"],
+        a: 2,
+        exp: "Jammu and Kashmir has 4 National Parks: City Forest (Salim Ali), Dachigam, Kazinag, and Kishtwar."
+    },
+    // 30 (a: 3)
+    {
+        qE: "Betla National Park is located in which Indian state?",
+        qT: "பெட்லா தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Bihar", "Odisha", "Chhattisgarh", "Jharkhand"],
+        oT: ["பீகார்", "ஒடிசா", "சத்தீஸ்கர்", "ஜார்க்கண்ட்"],
+        a: 3,
+        exp: "Betla National Park is the sole National Park in Jharkhand."
+    },
+    // 31 (a: 0)
+    {
+        qE: "In which Indian state are Anshi, Bandipur, Bannerghatta, Kudremukh, and Nagarahole National Parks located?",
+        qT: "அன்ஷி, பந்திப்பூர், பன்னர்கட்டா, குதிரைமுக் மற்றும் நாகர்ஹோளே தேசிய பூங்காக்கள் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Karnataka", "Kerala", "Tamil Nadu", "Maharashtra"],
+        oT: ["கர்நாடகா", "கேரளா", "தமிழ்நாடு", "மகாராஷ்டிரா"],
+        a: 0,
+        exp: "Karnataka has 5 National Parks: Anshi, Bandipur, Bannerghatta, Kudremukh, and Nagarahole (Rajiv Gandhi)."
+    },
+    // 32 (a: 1)
+    {
+        qE: "In which Indian state are Anamudi Shola, Mathikettan Shola, Pambadum Shola, and Silent Valley National Parks located?",
+        qT: "ஆனைமுடி சோலா, மதிகெட்டான் சோலா, பாம்பாடும் சோலா மற்றும் அமைதிப் பள்ளத்தாக்கு தேசிய பூங்காக்கள் எந்த மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Tamil Nadu", "Kerala", "Karnataka", "Andhra Pradesh"],
+        oT: ["தமிழ்நாடு", "கேரளா", "கர்நாடகா", "ஆந்திரப் பிரதேசம்"],
+        a: 1,
+        exp: "Kerala has 6 National Parks: Anamudi Shola, Eravikulam, Mathikettan Shola, Pambadum Shola, Periyar, and Silent Valley."
+    },
+
+    // Block 9 (0, 3, 2, 1)
+    // 33 (a: 0)
+    {
+        qE: "In which Indian state are Chandoli, Gugamal, Nawegaon, and Tadoba National Parks located?",
+        qT: "சந்தோலி, குகாமல், நவேகான் மற்றும் தடோபா தேசிய பூங்காக்கள் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Maharashtra", "Madhya Pradesh", "Gujarat", "Telangana"],
+        oT: ["மகாராஷ்டிரா", "மத்தியப் பிரதேசம்", "குஜராத்", "தெலங்கானா"],
+        a: 0,
+        exp: "Maharashtra has 6 National Parks: Chandoli, Gugamal, Nawegaon, Pench (Jawaharlal Nehru), Sanjay Gandhi (Borivali), and Tadoba."
+    },
+    // 34 (a: 3)
+    {
+        qE: "In which Indian state are Keibul-Lamjao National Park and Shirui National Park located?",
+        qT: "கெய்புல்-லாம்ஜாவோ தேசிய பூங்கா மற்றும் ஷிருய் தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Meghalaya", "Mizoram", "Nagaland", "Manipur"],
+        oT: ["மேகாலயா", "மிசோரம்", "நாகாலாந்து", "மணிப்பூர்"],
+        a: 3,
+        exp: "Keibul-Lamjao and Shirui are the two National Parks in Manipur."
+    },
+    // 35 (a: 2)
+    {
+        qE: "In which Indian state are Balphakram National Park and Nokrek Ridge National Park located?",
+        qT: "பல்பக்ரம் தேசிய பூங்கா மற்றும் நோக்ரெக் ரிட்ஜ் தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Manipur", "Mizoram", "Meghalaya", "Tripura"],
+        oT: ["மணிப்பூர்", "மிசோரம்", "மேகாலயா", "திரிபுரா"],
+        a: 2,
+        exp: "Balphakram and Nokrek Ridge are the two National Parks in Meghalaya."
+    },
+    // 36 (a: 1)
+    {
+        qE: "In which Indian state are Murlen National Park and Phawngpui Blue Mountain National Park located?",
+        qT: "முர்லென் தேசிய பூங்கா மற்றும் ஃபாங்புய் நீல மலை தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Meghalaya", "Mizoram", "Manipur", "Nagaland"],
+        oT: ["மேகாலயா", "மிசோரம்", "மணிப்பூர்", "நாகாலாந்து"],
+        a: 1,
+        exp: "Murlen and Phawngpui Blue Mountain are the two National Parks in Mizoram."
+    },
+
+    // Block 10 (1, 2, 0, 3)
+    // 37 (a: 1)
+    {
+        qE: "Intanki National Park is located in which Indian state?",
+        qT: "இன்டங்கி தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Manipur", "Nagaland", "Mizoram", "Assam"],
+        oT: ["மணிப்பூர்", "நாகாலாந்து", "மிசோரம்", "அசாம்"],
+        a: 1,
+        exp: "Intanki National Park is the sole National Park in Nagaland."
+    },
+    // 38 (a: 2)
+    {
+        qE: "In which Indian state are Bhitarkanika National Park and Simlipal National Park located?",
+        qT: "பிதர்கனிகா தேசிய பூங்கா மற்றும் சிம்லிபால் தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["West Bengal", "Jharkhand", "Odisha", "Chhattisgarh"],
+        oT: ["மேற்கு வங்காளம்", "ஜார்க்கண்ட்", "ஒடிசா", "சத்தீஸ்கர்"],
+        a: 2,
+        exp: "Bhitarkanika and Simlipal are the two National Parks in Odisha."
+    },
+    // 39 (a: 0)
+    {
+        qE: "In which Indian state are Mukundra Hills, Desert, Ranthambhore, and Sariska National Parks located?",
+        qT: "முகுந்த்ரா மலைகள், பாலைவனம், ரந்தம்பூர் மற்றும் சரிஸ்கா தேசிய பூங்காக்கள் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Rajasthan", "Gujarat", "Madhya Pradesh", "Haryana"],
+        oT: ["ராஜஸ்தான்", "குஜராத்", "மத்தியப் பிரதேசம்", "ஹரியானா"],
+        a: 0,
+        exp: "Rajasthan has 5 National Parks: Mukundra Hills, Desert, Keoladeo Ghana, Ranthambhore, and Sariska."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Khangchendzonga National Park is located in which Indian state?",
+        qT: "கஞ்சன்ஜங்கா தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["West Bengal", "Arunachal Pradesh", "Uttarakhand", "Sikkim"],
+        oT: ["மேற்கு வங்காளம்", "அருணாச்சலப் பிரதேசம்", "உத்தரகாண்ட்", "சிக்கிம்"],
+        a: 3,
+        exp: "Khangchendzonga National Park is the sole National Park in Sikkim."
+    },
+
+    // Block 11 (2, 0, 1, 3)
+    // 41 (a: 2)
+    {
+        qE: "In which Indian state are Guindy, Gulf of Mannar Marine, Mudumalai, and Mukurthi National Parks located?",
+        qT: "கிண்டி, மன்னார் வளைகுடா கடல்சார், முதுமலை மற்றும் முக்கூர்த்தி தேசிய பூங்காக்கள் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Kerala", "Andhra Pradesh", "Tamil Nadu", "Karnataka"],
+        oT: ["கேரளா", "ஆந்திரப் பிரதேசம்", "தமிழ்நாடு", "கர்நாடகா"],
+        a: 2,
+        exp: "Tamil Nadu has 5 National Parks: Guindy, Gulf of Mannar Marine, Indira Gandhi (Annamalai), Mudumalai, and Mukurthi."
+    },
+    // 42 (a: 0)
+    {
+        qE: "In which Indian state are Kasu Brahmananda Reddy, Mahaveer Harina Vanasthali, and Mrugavani National Parks located?",
+        qT: "காசு பிரம்மானந்த ரெட்டி, மகாவீர் ஹரிணா வனஸ்தலி மற்றும் மிருகவனி தேசிய பூங்காக்கள் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Telangana", "Andhra Pradesh", "Karnataka", "Maharashtra"],
+        oT: ["தெலங்கானா", "ஆந்திரப் பிரதேசம்", "கர்நாடகா", "மகாராஷ்டிரா"],
+        a: 0,
+        exp: "Telangana has 3 National Parks: Kasu Brahmananda Reddy, Mahaveer Harina Vanasthali, and Mrugavani."
+    },
+    // 43 (a: 1)
+    {
+        qE: "In which Indian state are Clouded Leopard National Park and Bison Rajbari National Park located?",
+        qT: "மேகச் சிறுத்தை தேசிய பூங்கா மற்றும் பைசன் ராஜ்பாரி தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Mizoram", "Tripura", "Meghalaya", "Manipur"],
+        oT: ["மிசோரம்", "திரிபுரா", "மேகாலயா", "மணிப்பூர்"],
+        a: 1,
+        exp: "Clouded Leopard and Bison (Rajbari) are the two National Parks in Tripura."
+    },
+    // 44 (a: 3)
+    {
+        qE: "Dudhwa National Park is the sole National Park located in which Indian state?",
+        qT: "துத்வா தேசிய பூங்கா எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Uttarakhand", "Bihar", "Madhya Pradesh", "Uttar Pradesh"],
+        oT: ["உத்தரகாண்ட்", "பீகார்", "மத்தியப் பிரதேசம்", "உத்தரப் பிரதேசம்"],
+        a: 3,
+        exp: "Dudhwa National Park is the only National Park in Uttar Pradesh."
+    },
+
+    // Block 12 (3, 0, 2, 1)
+    // 45 (a: 3)
+    {
+        qE: "In which Indian state are Gangotri, Govind, Nanda Devi, Rajaji, and Valley of Flowers National Parks located?",
+        qT: "கங்கோத்ரி, கோவிந்த், நந்தா தேவி, ராஜாஜி மற்றும் மலர்கள் பள்ளத்தாக்கு தேசிய பூங்காக்கள் எந்த மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Himachal Pradesh", "Uttar Pradesh", "Sikkim", "Uttarakhand"],
+        oT: ["இமாச்சலப் பிரதேசம்", "உத்தரப் பிரதேசம்", "சிக்கிம்", "உத்தரகாண்ட்"],
+        a: 3,
+        exp: "Uttarakhand has 6 National Parks: Corbett, Gangotri, Govind, Nanda Devi, Rajaji, and Valley of Flowers."
+    },
+    // 46 (a: 0)
+    {
+        qE: "In which Indian state are Buxa, Gorumara, Jaldapara, Neora Valley, and Singalila National Parks located?",
+        qT: "பக்ஸா, கோருமாரா, ஜல்தாபாரா, நியோரா பள்ளத்தாக்கு மற்றும் சிங்கலிலா தேசிய பூங்காக்கள் எந்த மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["West Bengal", "Assam", "Odisha", "Sikkim"],
+        oT: ["மேற்கு வங்காளம்", "அசாம்", "ஒடிசா", "சிக்கிம்"],
+        a: 0,
+        exp: "West Bengal has 6 National Parks: Buxa, Gorumara, Jaldapara, Neora Valley, Singalila, and Sunderban."
+    },
+    // 47 (a: 2)
+    {
+        qE: "In which Indian state are Bandhavgarh, Kuno, Panna, Satpura, Van Vihar, and Gughwa Fossil National Parks located?",
+        qT: "பந்தவ்கர், குனோ, பன்னா, சாத்புரா, வன் விஹார் மற்றும் குக்வா புதைபடிவ தேசிய பூங்காக்கள் எந்த மாநிலத்தில் அமைந்துள்ளன?",
+        oE: ["Maharashtra", "Rajasthan", "Madhya Pradesh", "Chhattisgarh"],
+        oT: ["மகாராஷ்டிரா", "ராஜஸ்தான்", "மத்தியப் பிரதேசம்", "சத்தீஸ்கர்"],
+        a: 2,
+        exp: "All of these are among the 11 National Parks in Madhya Pradesh."
+    },
+    // 48 (a: 1)
+    {
+        qE: "Which animal is predominantly found in the Rann of Kutch Wild Ass Sanctuary in Gujarat?",
+        qT: "குஜராத்தின் ரான் ஆஃப் கட்ச் சரணாலயத்தில் முதன்மையாகக் காணப்படும் விலங்கு எது?",
+        oE: ["Asiatic Lion", "Wild Ass", "One-horned Rhinoceros", "Snow Leopard"],
+        oT: ["ஆசிய சிங்கம்", "காட்டுக் கழுதை", "ஒற்றைக் கொம்பு காண்டாமிருகம்", "பனிச்சிறுத்தை"],
+        a: 1,
+        exp: "The Rann of Kutch Wild Ass Sanctuary in Gujarat is famous for the Wild Ass."
+    },
+
+    // Block 13 (0, 1, 3, 2)
+    // 49 (a: 0)
+    {
+        qE: "Which National Park in Assam is predominantly famous for the One-horned Rhinoceros?",
+        qT: "ஒற்றைக் கொம்பு காண்டாமிருகத்திற்குப் புகழ்பெற்ற அசாமின் தேசிய பூங்கா எது?",
+        oE: ["Kaziranga National Park", "Dibru-Saikhowa National Park", "Nameri National Park", "Orang National Park"],
+        oT: ["காசிரங்கா தேசிய பூங்கா", "திப்ரு-சைகோவா தேசிய பூங்கா", "நமேரி தேசிய பூங்கா", "ஓராங் தேசிய பூங்கா"],
+        a: 0,
+        exp: "Kaziranga National Park in Assam is famous for the One-horned Rhinoceros."
+    },
+    // 50 (a: 1)
+    {
+        qE: "Which National Park in Kerala is listed as predominantly famous for Elephants?",
+        qT: "யானைகளுக்குப் புகழ்பெற்றதாகக் குறிப்பிடப்பட்டுள்ள கேரளாவின் தேசிய பூங்கா எது?",
+        oE: ["Eravikulam National Park", "Periyar National Park", "Silent Valley National Park", "Anamudi Shola National Park"],
+        oT: ["இரவிகுளம் தேசிய பூங்கா", "பெரியார் தேசிய பூங்கா", "அமைதிப் பள்ளத்தாக்கு தேசிய பூங்கா", "ஆனைமுடி சோலா தேசிய பூங்கா"],
+        a: 1,
+        exp: "Periyar National Park in Kerala is famous for Elephants, while Eravikulam NP is famous for Nilgiri Tahr."
+    },
+    // 51 (a: 3)
+    {
+        qE: "Which National Park in Gujarat is predominantly famous for Asiatic Lions?",
+        qT: "ஆசிய சிங்கங்களுக்குப் புகழ்பெற்ற குஜராத்தின் தேசிய பூங்கா எது?",
+        oE: ["Vansda National Park", "Blackbuck National Park", "Marine National Park", "Gir National Park"],
+        oT: ["வன்ஸ்தா தேசிய பூங்கா", "வெளிமான் தேசிய பூங்கா", "கடல்சார் தேசிய பூங்கா", "கிர் தேசிய பூங்கா"],
+        a: 3,
+        exp: "Gir National Park in Gujarat is the predominant habitat of Asiatic Lions."
+    },
+    // 52 (a: 2)
+    {
+        qE: "In which two protected areas is the Great Indian Bustard predominantly found?",
+        qT: "பெரிய இந்திய கானமயில் எந்த இரு பாதுகாக்கப்பட்ட பகுதிகளில் முதன்மையாகக் காணப்படுகிறது?",
+        oE: ["Kanha and Bandhavgarh", "Gir and Vansda", "Ghatigaon Wildlife Sanctuary and Desert National Park", "Keoladeo and Ranthambhore"],
+        oT: ["கன்ஹா மற்றும் பந்தவ்கர்", "கிர் மற்றும் வன்ஸ்தா", "கடிகான் வனவிலங்கு சரணாலயம் மற்றும் பாலைவன தேசிய பூங்கா", "கியோலாதியோ மற்றும் ரந்தம்பூர்"],
+        a: 2,
+        exp: "The Great Indian Bustard is predominantly found in Ghatigaon Wildlife Sanctuary (MP) and Desert National Park (Rajasthan)."
+    },
+
+    // Block 14 (1, 3, 2, 0)
+    // 53 (a: 1)
+    {
+        qE: "Which sanctuary in Odisha is predominantly famous for Olive Ridley Turtles?",
+        qT: "ஆலிவ் ரிட்லி கடல் ஆமைகளுக்குப் புகழ்பெற்ற ஒடிசாவின் சரணாலயம் எது?",
+        oE: ["Simlipal Sanctuary", "Gahirmatha Turtle Sanctuary", "Chilika Sanctuary", "Bhitarkanika Sanctuary"],
+        oT: ["சிம்லிபால் சரணாலயம்", "கஹிர்மாதா ஆமை சரணாலயம்", "சில்கா சரணாலயம்", "பிதர்கனிகா சரணாலயம்"],
+        a: 1,
+        exp: "Gahirmatha Turtle Sanctuary in Odisha is famous for Olive Ridley Turtles."
+    },
+    // 54 (a: 3)
+    {
+        qE: "Where is the Vikramshila Gangetic Dolphin Sanctuary located?",
+        qT: "விக்ரமசீலா கங்கை டால்பின் சரணாலயம் எங்கு அமைந்துள்ளது?",
+        oE: ["Patna, Bihar", "Varanasi, Uttar Pradesh", "Guwahati, Assam", "Bhagalpur, Bihar"],
+        oT: ["பாட்னா, பீகார்", "வாரணாசி, உத்தரப் பிரதேசம்", "குவஹாத்தி, அசாம்", "பாகல்பூர், பீகார்"],
+        a: 3,
+        exp: "Vikramshila Gangetic Dolphin Sanctuary is located in Bhagalpur, Bihar."
+    },
+    // 55 (a: 2)
+    {
+        qE: "In which Indian state is the Ramdevarabetta Vulture Sanctuary located?",
+        qT: "ராம்தேவரபெட்டா பிணந்தின்னிக் கழுகு சரணாலயம் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Andhra Pradesh", "Tamil Nadu", "Karnataka", "Maharashtra"],
+        oT: ["ஆந்திரப் பிரதேசம்", "தமிழ்நாடு", "கர்நாடகா", "மகாராஷ்டிரா"],
+        a: 2,
+        exp: "Ramdevarabetta Vulture Sanctuary and Daroji Bear Sanctuary (Hampi) are both located in Karnataka."
+    },
+    // 56 (a: 0)
+    {
+        qE: "Which animal is predominantly found in Keibul Lamjao National Park at Loktak Lake?",
+        qT: "லோக்தக் ஏரியில் உள்ள கெய்புல் லாம்ஜாவோ தேசிய பூங்காவில் முதன்மையாகக் காணப்படும் விலங்கு எது?",
+        oE: ["Sangai", "Hangul", "Nilgiri Tahr", "Barasingha"],
+        oT: ["சங்காய் மான்", "ஹங்குல் மான்", "நீலகிரி வரையாடு", "பாராசிங்கா"],
+        a: 0,
+        exp: "Keibul Lamjao National Park at Loktak Lake (Bishnupur, Manipur) is famous for the Sangai deer."
+    },
+
+    // Block 15 (2, 1, 0, 3)
+    // 57 (a: 2)
+    {
+        qE: "Which National Park in Madhya Pradesh is predominantly famous for Barasingha (Swamp deer)?",
+        qT: "பாராசிங்கா எனப்படும் சதுப்புநில மானுக்குப் புகழ்பெற்ற மத்தியப் பிரதேசத்தின் தேசிய பூங்கா எது?",
+        oE: ["Panna National Park", "Satpura National Park", "Kanha National Park", "Kuno National Park"],
+        oT: ["பன்னா தேசிய பூங்கா", "சாத்புரா தேசிய பூங்கா", "கன்ஹா தேசிய பூங்கா", "குனோ தேசிய பூங்கா"],
+        a: 2,
+        exp: "Kanha National Park in Madhya Pradesh is famous for Barasingha (Swamp deer)."
+    },
+    // 58 (a: 1)
+    {
+        qE: "Which National Park in Bharatpur, Rajasthan is famous for Siberian Cranes?",
+        qT: "சைபீரியக் கொக்குகளுக்குப் புகழ்பெற்ற ராஜஸ்தானின் பரத்பூரில் உள்ள தேசிய பூங்கா எது?",
+        oE: ["Sariska National Park", "Keoladeo National Park", "Desert National Park", "Ranthambhore National Park"],
+        oT: ["சரிஸ்கா தேசிய பூங்கா", "கியோலாதியோ தேசிய பூங்கா", "பாலைவன தேசிய பூங்கா", "ரந்தம்பூர் தேசிய பூங்கா"],
+        a: 1,
+        exp: "Keoladeo National Park in Bharatpur, Rajasthan is famous for Siberian cranes."
+    },
+    // 59 (a: 0)
+    {
+        qE: "In which wildlife sanctuary in Andhra Pradesh is Jerdon's Courser predominantly found?",
+        qT: "ஆந்திரப் பிரதேசத்தின் எந்த வனவிலங்கு சரணாலயத்தில் ஜெர்டன் கோர்சர் பறவை முதன்மையாகக் காணப்படுகிறது?",
+        oE: ["Sri Lankamalleswara Wildlife Sanctuary", "Papikonda Sanctuary", "Chakrashila Wildlife Sanctuary", "Srivilliputhur Wildlife Sanctuary"],
+        oT: ["ஸ்ரீ லங்கமல்லேஸ்வரா வனவிலங்கு சரணாலயம்", "பாபிகொண்டா சரணாலயம்", "சக்ரசிலா வனவிலங்கு சரணாலயம்", "ஸ்ரீவில்லிபுத்தூர் வனவிலங்கு சரணாலயம்"],
+        a: 0,
+        exp: "Jerdon's Courser is predominantly found in Sri Lankamalleswara Wildlife Sanctuary, Andhra Pradesh."
+    },
+    // 60 (a: 3)
+    {
+        qE: "Which reptile is predominantly conserved in the National Chambal Sanctuary across UP, Rajasthan, and MP?",
+        qT: "உத்தரப் பிரதேசம், ராஜஸ்தான் மற்றும் மத்தியப் பிரதேசம் முழுவதும் பரவியுள்ள தேசிய சம்பல் சரணாலயத்தில் முதன்மையாகப் பாதுகாக்கப்படும் ஊர்வன எது?",
+        oE: ["Olive Ridley Turtle", "King Cobra", "Monitor Lizard", "Gharial"],
+        oT: ["ஆலிவ் ரிட்லி ஆமை", "ராஜநாகம்", "உடும்பு", "கரியால் முதலை"],
+        a: 3,
+        exp: "National Chambal Sanctuary is famous for the Gharial."
+    },
+
+    // Block 16 (3, 2, 1, 0)
+    // 61 (a: 3)
+    {
+        qE: "Which animal is predominantly found in the Srivilliputhur Wildlife Sanctuary in Virudhunagar and Madurai?",
+        qT: "விருதுநகர் மற்றும் மதுரையில் உள்ள ஸ்ரீவில்லிபுத்தூர் வனவிலங்கு சரணாலயத்தில் முதன்மையாகக் காணப்படும் விலங்கு எது?",
+        oE: ["Nilgiri Tahr", "Slender Loris", "Indian Elephant", "Grizzled Giant Squirrel"],
+        oT: ["நீலகிரி வரையாடு", "தேவாங்கு", "இந்திய யானை", "சாம்பல் நிற அணில்"],
+        a: 3,
+        exp: "Srivilliputhur Wildlife Sanctuary is famous for the Grizzled Giant Squirrel."
+    },
+    // 62 (a: 2)
+    {
+        qE: "Which sanctuary in Assam is predominantly famous for the Hoolock Gibbon?",
+        qT: "ஹூலாக் கிப்பனுக்குப் புகழ்பெற்ற அசாமின் சரணாலயம் எது?",
+        oE: ["Chakrashila Wildlife Sanctuary", "Manas Wildlife Sanctuary", "Hoollongapar Gibbon Sanctuary", "Kaziranga Sanctuary"],
+        oT: ["சக்ரசிலா வனவிலங்கு சரணாலயம்", "மானஸ் வனவிலங்கு சரணாலயம்", "ஹூல்லோங்கபார் கிப்பன் சரணாலயம்", "காசிரங்கா சரணாலயம்"],
+        a: 2,
+        exp: "Hoollongapar Gibbon Sanctuary in Assam is famous for the Hoolock Gibbon."
+    },
+    // 63 (a: 1)
+    {
+        qE: "Which primate is predominantly found in Chakrashila Wildlife Sanctuary and Raimona National Park in Assam?",
+        qT: "அசாமின் சக்ரசிலா வனவிலங்கு சரணாலயம் மற்றும் ரைமோனா தேசிய பூங்காவில் முதன்மையாகக் காணப்படும் விலங்கு எது?",
+        oE: ["Hoolock Gibbon", "Golden Langur", "Lion-tailed Macaque", "Red Panda"],
+        oT: ["ஹூலாக் கிப்பன்", "தங்க நிற மந்தி", "சிங்கவால் குரங்கு", "சிவப்பு பாண்டா"],
+        a: 1,
+        exp: "Golden Langur is predominantly found in Chakrashila Wildlife Sanctuary and Raimona in Assam."
+    },
+    // 64 (a: 0)
+    {
+        qE: "Which National Park in Jammu and Kashmir is predominantly famous for the Hangul (Kashmir Stag)?",
+        qT: "ஹங்குல் எனப்படும் காஷ்மீர் மானுக்குப் புகழ்பெற்ற ஜம்மு மற்றும் காஷ்மீரின் பாதுகாக்கப்பட்ட பகுதி எது?",
+        oE: ["Dachigam Sanctuary", "Kishtwar National Park", "Kazinag National Park", "Salim Ali National Park"],
+        oT: ["தச்சிகாம் சரணாலயம்", "கிஷ்த்வார் தேசிய பூங்கா", "காசிநாக் தேசிய பூங்கா", "சலீம் அலி தேசிய பூங்கா"],
+        a: 0,
+        exp: "Dachigam in Jammu and Kashmir is famous for the Hangul (Kashmir Stag)."
+    },
+
+    // Block 17 (0, 2, 3, 1)
+    // 65 (a: 0)
+    {
+        qE: "Which National Park in Sikkim is predominantly famous for the Red Panda?",
+        qT: "சிவப்பு பாண்டாவுக்குப் புகழ்பெற்ற சிக்கிமின் தேசிய பூங்கா எது?",
+        oE: ["Khangchendzonga National Park", "Singalila National Park", "Neora Valley National Park", "Namdapha National Park"],
+        oT: ["கஞ்சன்ஜங்கா தேசிய பூங்கா", "சிங்கலிலா தேசிய பூங்கா", "நியோரா பள்ளத்தாக்கு தேசிய பூங்கா", "நம்தாபா தேசிய பூங்கா"],
+        a: 0,
+        exp: "Khangchendzonga National Park in Sikkim is famous for the Red Panda."
+    },
+    // 66 (a: 2)
+    {
+        qE: "Which National Park in Ladakh is predominantly famous for the Snow Leopard?",
+        qT: "பனிச்சிறுத்தைக்குப் புகழ்பெற்ற லடாக்கின் தேசிய பூங்கா எது?",
+        oE: ["Pin Valley National Park", "Great Himalayan National Park", "Hemis National Park", "Kishtwar National Park"],
+        oT: ["பின் பள்ளத்தாக்கு தேசிய பூங்கா", "பெரிய இமயமலை தேசிய பூங்கா", "ஹெமிஸ் தேசிய பூங்கா", "கிஷ்த்வார் தேசிய பூங்கா"],
+        a: 2,
+        exp: "Hemis National Park in Ladakh is famous for the Snow Leopard."
+    },
+    // 67 (a: 3)
+    {
+        qE: "In which year was the Great Himalayan National Park Conservation Area designated as a UNESCO Natural World Heritage Site?",
+        qT: "பெரிய இமயமலை தேசிய பூங்கா பாதுகாப்புப் பகுதி எந்த ஆண்டு யுனெஸ்கோ இயற்கை உலகப் பாரம்பரியத் தளமாக அறிவிக்கப்பட்டது?",
+        oE: ["1985", "1987", "2012", "2014"],
+        oT: ["1985", "1987", "2012", "2014"],
+        a: 3,
+        exp: "Great Himalayan National Park Conservation Area was designated as a Natural World Heritage Site in 2014."
+    },
+    // 68 (a: 1)
+    {
+        qE: "In which year were Kaziranga National Park, Keoladeo National Park, and Manas Wildlife Sanctuary designated as Natural World Heritage Sites?",
+        qT: "காசிரங்கா தேசிய பூங்கா, கியோலாதியோ தேசிய பூங்கா மற்றும் மானஸ் வனவிலங்கு சரணாலயம் ஆகியவை எந்த ஆண்டு இயற்கை உலகப் பாரம்பரியத் தளங்களாக அறிவிக்கப்பட்டன?",
+        oE: ["1983", "1985", "1987", "1988"],
+        oT: ["1983", "1985", "1987", "1988"],
+        a: 1,
+        exp: "Kaziranga, Keoladeo, and Manas were all designated as Natural World Heritage Sites in 1985."
+    },
+
+    // Block 18 (1, 0, 2, 3)
+    // 69 (a: 1)
+    {
+        qE: "In which two years were Nanda Devi National Park and Valley of Flowers designated as Natural World Heritage Sites respectively?",
+        qT: "நந்தா தேவி தேசிய பூங்கா மற்றும் மலர்கள் பள்ளத்தாக்கு ஆகியவை முறையே எந்த இரு ஆண்டுகளில் இயற்கை உலகப் பாரம்பரியத் தளங்களாக அறிவிக்கப்பட்டன?",
+        oE: ["1985 and 2002", "1988 and 2005", "1987 and 2012", "1990 and 2014"],
+        oT: ["1985 மற்றும் 2002", "1988 மற்றும் 2005", "1987 மற்றும் 2012", "1990 மற்றும் 2014"],
+        a: 1,
+        exp: "Nanda Devi National Park was designated in 1988 and Valley of Flowers was added in 2005."
+    },
+    // 70 (a: 0)
+    {
+        qE: "In which year were the Western Ghats designated as a Natural World Heritage Site in India?",
+        qT: "மேற்குத் தொடர்ச்சி மலைகள் எந்த ஆண்டு இந்தியாவின் இயற்கை உலகப் பாரம்பரியத் தளமாக அறிவிக்கப்பட்டன?",
+        oE: ["2012", "2005", "2014", "1987"],
+        oT: ["2012", "2005", "2014", "1987"],
+        a: 0,
+        exp: "The Western Ghats were designated as a Natural World Heritage Site in 2012."
+    },
+    // 71 (a: 2)
+    {
+        qE: "Where are the Salim Ali Bird Sanctuary and Salim Ali National Park located respectively?",
+        qT: "சலீம் அலி பறவைகள் சரணாலயம் மற்றும் சலீம் அலி தேசிய பூங்கா ஆகியவை முறையே எங்கு அமைந்துள்ளன?",
+        oE: ["Jammu and Kashmir and Goa", "Kerala and Goa", "Goa and Jammu and Kashmir", "Gujarat and Rajasthan"],
+        oT: ["ஜம்மு காஷ்மீர் மற்றும் கோவா", "கேரளா மற்றும் கோவா", "கோவா மற்றும் ஜம்மு காஷ்மீர்", "குஜராத் மற்றும் ராஜஸ்தான்"],
+        a: 2,
+        exp: "Salim Ali Bird Sanctuary is in Goa, while Salim Ali National Park (City Forest NP) is in Jammu and Kashmir."
+    },
+    // 72 (a: 3)
+    {
+        qE: "On which date is World Sparrow Day observed every year?",
+        qT: "உலக சிட்டுக்குருவி தினம் ஒவ்வொரு ஆண்டும் எந்தத் தேதியில் அனுசரிக்கப்படுகிறது?",
+        oE: ["29 July", "10 August", "5 October", "20 March"],
+        oT: ["ஜூலை 29", "ஆகஸ்ட் 10", "அக்டோபர் 5", "மார்ச் 20"],
+        a: 3,
+        exp: "World Sparrow Day is observed on 20 March; Salim Ali is known as the Bird Man of India."
+    },
+
+    // Block 19 (3, 1, 0, 2)
+    // 73 (a: 3)
+    {
+        qE: "How many Natural World Heritage Sites in India are listed in the notes?",
+        qT: "குறிப்புகளில் இந்தியாவில் எத்தனை இயற்கை உலகப் பாரம்பரியத் தளங்கள் பட்டியலிடப்பட்டுள்ளன?",
+        oE: ["5", "6", "8", "7"],
+        oT: ["5", "6", "8", "7"],
+        a: 3,
+        exp: "There are 7 Natural World Heritage Sites listed: Great Himalayan NP, Kaziranga, Keoladeo, Manas, Nanda Devi & Valley of Flowers, Sundarbans, and Western Ghats."
+    },
+    // 74 (a: 1)
+    {
+        qE: "Where is the Daroji Bear Sanctuary located?",
+        qT: "தரோஜி கரடி சரணாலயம் எங்கு அமைந்துள்ளது?",
+        oE: ["Mysuru, Karnataka", "Hampi, Karnataka", "Bhopal, Madhya Pradesh", "Bharatpur, Rajasthan"],
+        oT: ["மைசூரு, கர்நாடகா", "ஹம்பி, கர்நாடகா", "போபால், மத்தியப் பிரதேசம்", "பரத்பூர், ராஜஸ்தான்"],
+        a: 1,
+        exp: "Daroji Bear Sanctuary is located in Hampi, Karnataka."
+    },
+    // 75 (a: 0)
+    {
+        qE: "Which National Park in West Bengal is predominantly famous for the Royal Bengal Tiger?",
+        qT: "ராயல் பெங்கால் புலிக்குப் புகழ்பெற்ற மேற்கு வங்காளத்தின் தேசிய பூங்கா எது?",
+        oE: ["Sundarbans National Park", "Buxa National Park", "Gorumara National Park", "Jaldapara National Park"],
+        oT: ["சுந்தரவன தேசிய பூங்கா", "பக்ஸா தேசிய பூங்கா", "கோருமாரா தேசிய பூங்கா", "ஜல்தாபாரா தேசிய பூங்கா"],
+        a: 0,
+        exp: "Sundarbans National Park in West Bengal is famous for the Royal Bengal Tiger and was designated a Natural World Heritage Site in 1987."
+    },
+    // 76 (a: 2)
+    {
+        qE: "Which animal is predominantly conserved in Eravikulam National Park in Kerala?",
+        qT: "கேரளாவின் இரவிகுளம் தேசிய பூங்காவில் முதன்மையாகப் பாதுகாக்கப்படும் விலங்கு எது?",
+        oE: ["Indian Elephant", "Grizzled Giant Squirrel", "Nilgiri Tahr", "Sangai"],
+        oT: ["இந்திய யானை", "சாம்பல் நிற அணில்", "நீலகிரி வரையாடு", "சங்காய் மான்"],
+        a: 2,
+        exp: "Eravikulam National Park in Kerala is famous for the Nilgiri Tahr."
+    },
+
+    // Block 20 (2, 3, 1, 0)
+    // 77 (a: 2)
+    {
+        qE: "In which year was the Indian Forest Act enacted?",
+        qT: "இந்திய வனச் சட்டம் எந்த ஆண்டு இயற்றப்பட்டது?",
+        oE: ["1936", "1972", "1927", "1980"],
+        oT: ["1936", "1972", "1927", "1980"],
+        a: 2,
+        exp: "The Indian Forest Act was enacted in 1927."
+    },
+    // 78 (a: 3)
+    {
+        qE: "How many National Parks are located in Assam according to the notes?",
+        qT: "குறிப்புகளின்படி அசாமில் மொத்தம் எத்தனை தேசிய பூங்காக்கள் உள்ளன?",
+        oE: ["5", "6", "8", "7"],
+        oT: ["5", "6", "8", "7"],
+        a: 3,
+        exp: "Assam has 7 National Parks: Dibru-Saikhowa, Kaziranga, Manas, Nameri, Rajiv Gandhi Orang, Raimona, and Dihing Patkai."
+    },
+    // 79 (a: 1)
+    {
+        qE: "Which National Park in Maharashtra is also known as Borivali National Park?",
+        qT: "மகாராஷ்டிராவில் உள்ள எந்த தேசிய பூங்கா போரிவலி தேசிய பூங்கா என்றும் அழைக்கப்படுகிறது?",
+        oE: ["Tadoba National Park", "Sanjay Gandhi National Park", "Chandoli National Park", "Gugamal National Park"],
+        oT: ["தடோபா தேசிய பூங்கா", "சஞ்சய் காந்தி தேசிய பூங்கா", "சந்தோலி தேசிய பூங்கா", "குகாமல் தேசிய பூங்கா"],
+        a: 1,
+        exp: "Sanjay Gandhi National Park in Maharashtra is also known as Borivali National Park."
+    },
+    // 80 (a: 0)
+    {
+        qE: "Who is popularly known as the 'Bird Man of India'?",
+        qT: "'இந்தியாவின் பறவை மனிதர்' என்று பிரபலமாக அழைக்கப்படுபவர் யார்?",
+        oE: ["Salim Ali", "Jim Corbett", "Kailash Sankhala", "Billy Arjan Singh"],
+        oT: ["சலீம் அலி", "ஜிம் கார்பெட்", "கைலாஷ் சங்கலா", "பில்லி அர்ஜன் சிங்"],
+        a: 0,
+        exp: "Salim Ali is popularly known as the Bird Man of India."
+    },
+
+    // ================= 20 STATEMENT-BASED QUESTIONS (Q81 - Q100) =================
+    // Block 21 (0, 1, 2, 3)
+    // 81 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. National Parks have greater restrictions and allow no human activity compared to Wildlife Sanctuaries.\n2. Wildlife Sanctuaries are always larger and more restricted than National Parks.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. வனவிலங்கு சரணாலயங்களை விட தேசிய பூங்காக்களில் அதிக கட்டுப்பாடுகள் உள்ளன மற்றும் மனித செயல்பாடுகளுக்கு அனுமதி இல்லை.\n2. தேசிய பூங்காக்களை விட வனவிலங்கு சரணாலயங்கள் எப்போதும் பெரியதாகவும் அதிக கட்டுப்பாடு கொண்டதாகவும் இருக்கும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because National Parks have greater size and more restrictions than Wildlife Sanctuaries."
+    },
+    // 82 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Project Tiger was launched in 1992.\n2. Project Elephant was launched in 1992.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. புலிகள் திட்டம் 1992-இல் தொடங்கப்பட்டது.\n2. யானைகள் திட்டம் 1992-இல் தொடங்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Project Tiger was launched in 1973. Statement 2 is correct."
+    },
+    // 83 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. World Lion Day is observed on 10 August.\n2. World Elephant Day is observed on 12 August.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. உலக சிங்க தினம் ஆகஸ்ட் 10 அன்று அனுசரிக்கப்படுகிறது.\n2. உலக யானை தினம் ஆகஸ்ட் 12 அன்று அனுசரிக்கப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 84 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Salim Ali Bird Sanctuary is located in Jammu and Kashmir.\n2. Salim Ali National Park is located in Goa.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. சலீம் அலி பறவைகள் சரணாலயம் ஜம்மு மற்றும் காஷ்மீரில் அமைந்துள்ளது.\n2. சலீம் அலி தேசிய பூங்கா கோவாவில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the locations are swapped: Salim Ali Bird Sanctuary is in Goa and Salim Ali National Park is in J&K."
+    },
+
+    // Block 22 (2, 0, 3, 1)
+    // 85 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. IUCN was founded in 1948.\n2. Project Cheetah was launched in 2022.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இயற்கைப் பாதுகாப்புக்கான சர்வதேச ஒன்றியம் 1948-இல் நிறுவப்பட்டது.\n2. சிவிங்கிப்புலி திட்டம் 2022-இல் தொடங்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 86 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Saddle Peak National Park and Mount Harriet National Park are located in Andaman and Nicobar Islands.\n2. Gulf of Mannar Marine National Park is located in Gujarat.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. சேடில் பீக் தேசிய பூங்கா மற்றும் மவுண்ட் ஹாரியட் தேசிய பூங்கா ஆகியவை அந்தமான் நிக்கோபார் தீவுகளில் அமைந்துள்ளன.\n2. மன்னார் வளைகுடா கடல்சார் தேசிய பூங்கா குஜராத்தில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Gulf of Mannar Marine NP is in Tamil Nadu (Gulf of Kachchh Marine NP is in Gujarat)."
+    },
+    // 87 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Betla National Park is located in Bihar.\n2. Valmiki National Park is located in Jharkhand.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பெட்லா தேசிய பூங்கா பீகாரில் அமைந்துள்ளது.\n2. வால்மீகி தேசிய பூங்கா ஜார்க்கண்டில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the states are swapped: Betla is in Jharkhand and Valmiki is in Bihar."
+    },
+    // 88 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Clouded Leopard National Park is located in Assam.\n2. Clouded Leopard National Park is located in Tripura.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மேகச் சிறுத்தை தேசிய பூங்கா அசாமில் அமைந்துள்ளது.\n2. மேகச் சிறுத்தை தேசிய பூங்கா திரிபுராவில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct."
+    },
+
+    // Block 23 (1, 3, 0, 2)
+    // 89 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Sundarbans National Park was designated a Natural World Heritage Site in 1985.\n2. Sundarbans National Park was designated a Natural World Heritage Site in 1987.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. சுந்தரவன தேசிய பூங்கா 1985-இல் இயற்கை உலகப் பாரம்பரியத் தளமாக அறிவிக்கப்பட்டது.\n2. சுந்தரவன தேசிய பூங்கா 1987-இல் இயற்கை உலகப் பாரம்பரியத் தளமாக அறிவிக்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct."
+    },
+    // 90 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Nokrek Ridge National Park is located in Mizoram.\n2. Murlen National Park is located in Meghalaya.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. நோக்ரெக் ரிட்ஜ் தேசிய பூங்கா மிசோரமில் அமைந்துள்ளது.\n2. முர்லென் தேசிய பூங்கா மேகாலயாவில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the states are swapped: Nokrek Ridge is in Meghalaya and Murlen is in Mizoram."
+    },
+    // 91 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Indira Gandhi Annamalai National Park is located in Tamil Nadu.\n2. Indira Priyadarshini Pench National Park is located in Tamil Nadu.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்திரா காந்தி ஆனைமலை தேசிய பூங்கா தமிழ்நாட்டில் அமைந்துள்ளது.\n2. இந்திரா பிரியதர்ஷினி பெஞ்ச் தேசிய பூங்கா தமிழ்நாட்டில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Indira Priyadarshini Pench NP is in Madhya Pradesh."
+    },
+    // 92 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Dinosaur Fossil National Park and Gughwa Fossil National Park are both located in Madhya Pradesh.\n2. Kuno National Park is located in Madhya Pradesh.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. டைனோசர் புதைபடிவ தேசிய பூங்கா மற்றும் குக்வா புதைபடிவ தேசிய பூங்கா ஆகிய இரண்டும் மத்தியப் பிரதேசத்தில் அமைந்துள்ளன.\n2. குனோ தேசிய பூங்கா மத்தியப் பிரதேசத்தில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+
+    // Block 24 (3, 2, 1, 0)
+    // 93 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Hemis National Park is the smallest National Park in India.\n2. South Button Island National Park is the largest National Park in India.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஹெமிஸ் தேசிய பூங்கா இந்தியாவின் மிகச்சிறிய தேசிய பூங்காவாகும்.\n2. சவுத் பட்டன் தீவு தேசிய பூங்கா இந்தியாவின் மிகப்பெரிய தேசிய பூங்காவாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: Hemis is the largest and South Button is the smallest."
+    },
+    // 94 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Rajasthan, Tamil Nadu, Himachal Pradesh, and Karnataka each have 5 National Parks listed in the notes.\n2. Uttarakhand, West Bengal, Kerala, and Maharashtra each have 6 National Parks listed in the notes.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. குறிப்புகளின்படி ராஜஸ்தான், தமிழ்நாடு, இமாச்சலப் பிரதேசம் மற்றும் கர்நாடகா ஆகியவை தலா 5 தேசிய பூங்காக்களைக் கொண்டுள்ளன.\n2. குறிப்புகளின்படி உத்தரகாண்ட், மேற்கு வங்காளம், கேரளா மற்றும் மகாராஷ்டிரா ஆகியவை தலா 6 தேசிய பூங்காக்களைக் கொண்டுள்ளன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct as per the state-wise National Parks table."
+    },
+    // 95 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Project Gangetic River Dolphin was launched in 2009.\n2. Project Gangetic River Dolphin was launched in 1986.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. கங்கை நதி டால்பின் திட்டம் 2009-இல் தொடங்கப்பட்டது.\n2. கங்கை நதி டால்பின் திட்டம் 1986-இல் தொடங்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct."
+    },
+    // 96 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Mahatma Gandhi Marine Wandoor National Park is located in Andaman and Nicobar Islands.\n2. Rani Jhansi Marine National Park is located in Uttar Pradesh.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மகாத்மா காந்தி கடல்சார் வண்டூர் தேசிய பூங்கா அந்தமான் நிக்கோபார் தீவுகளில் அமைந்துள்ளது.\n2. ராணி ஜான்சி கடல்சார் தேசிய பூங்கா உத்தரப் பிரதேசத்தில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Rani Jhansi Marine NP is in Andaman and Nicobar Islands."
+    },
+
+    // Block 25 (0, 2, 1, 3)
+    // 97 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The Wildlife Protection Act was enacted in 1972 and the Environment Protection Act in 1986.\n2. The Biological Diversity Act was enacted in 1980.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. வனவிலங்கு பாதுகாப்புச் சட்டம் 1972-இலும் சுற்றுச்சூழல் பாதுகாப்புச் சட்டம் 1986-இலும் இயற்றப்பட்டன.\n2. உயிரியல் பன்முகத்தன்மைச் சட்டம் 1980-இல் இயற்றப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Biological Diversity Act was enacted in 2002 (1980 was the Forest Conservation Act)."
+    },
+    // 98 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Bhitarkanika and Simlipal are located in Odisha.\n2. Nagarahole National Park in Karnataka is also known as Rajiv Gandhi National Park.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிதர்கனிகா மற்றும் சிம்லிபால் தேசிய பூங்காக்கள் ஒடிசாவில் அமைந்துள்ளன.\n2. கர்நாடகாவில் உள்ள நாகர்ஹோளே தேசிய பூங்கா ராஜீவ் காந்தி தேசிய பூங்கா என்றும் அழைக்கப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 99 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Indravati National Park is located in Madhya Pradesh.\n2. Indravati National Park is located in Chhattisgarh.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்திராவதி தேசிய பூங்கா மத்தியப் பிரதேசத்தில் அமைந்துள்ளது.\n2. இந்திராவதி தேசிய பூங்கா சத்தீஸ்கரில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct."
+    },
+    // 100 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Great Himalayan National Park was designated a Natural World Heritage Site in 1985.\n2. Western Ghats were designated a Natural World Heritage Site in 1988.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பெரிய இமயமலை தேசிய பூங்கா 1985-இல் இயற்கை உலகப் பாரம்பரியத் தளமாக அறிவிக்கப்பட்டது.\n2. மேற்குத் தொடர்ச்சி மலைகள் 1988-இல் இயற்கை உலகப் பாரம்பரியத் தளமாக அறிவிக்கப்பட்டன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Great Himalayan NP was designated in 2014 and the Western Ghats in 2012."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
